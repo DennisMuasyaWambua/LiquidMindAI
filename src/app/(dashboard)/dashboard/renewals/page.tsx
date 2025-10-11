@@ -27,8 +27,8 @@ export default async function RenewalsPage() {
     const contracts = await getContracts();
 
     const upcomingRenewals = contracts
-    .map((c: any) => ({...c, renewalDateObj: new Date(c.end_date)}))
-    .filter((c: any) => c.renewalDateObj > new Date())
+    .map((c: any) => ({...c, renewalDateObj: c.end_date ? new Date(c.end_date) : null}))
+    .filter((c: any) => c.renewalDateObj && c.renewalDateObj > new Date())
     .sort((a: any,b: any) => a.renewalDateObj.getTime() - b.renewalDateObj.getTime());
 
 
@@ -59,6 +59,7 @@ export default async function RenewalsPage() {
             </TableHeader>
             <TableBody>
               {upcomingRenewals.map((contract: any) => {
+                if (!contract.renewalDateObj) return null;
                 const daysLeft = Math.ceil((contract.renewalDateObj.getTime() - new Date().getTime()) / (1000 * 3600 * 24));
                 const riskScore = (contract.customer_id % 100) + 1;
                 return (

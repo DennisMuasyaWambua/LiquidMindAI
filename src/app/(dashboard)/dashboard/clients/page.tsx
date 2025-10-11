@@ -15,7 +15,6 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 async function getClients() {
   try {
     const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
-    // The API response has a 'results' property containing the array of clients
     return data.results || [];
   } catch (error) {
     console.error('Error fetching clients:', error);
@@ -59,7 +58,7 @@ export default async function ClientsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {new Date(client.created_at).toLocaleDateString()}
+                    {client.created_at ? new Date(client.created_at).toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/dashboard/clients/${client.id}`} passHref>

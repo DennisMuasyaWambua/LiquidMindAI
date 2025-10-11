@@ -89,11 +89,11 @@ export default async function ClientDetailsPage({
                             </TableRow>
                              <TableRow>
                                 <TableHead>Start Date</TableHead>
-                                <TableCell>{new Date(mainContract.start_date).toLocaleDateString()}</TableCell>
+                                <TableCell>{mainContract.start_date ? new Date(mainContract.start_date).toLocaleDateString() : 'N/A'}</TableCell>
                             </TableRow>
                              <TableRow>
                                 <TableHead>End Date</TableHead>
-                                <TableCell>{new Date(mainContract.end_date).toLocaleDateString()}</TableCell>
+                                <TableCell>{mainContract.end_date ? new Date(mainContract.end_date).toLocaleDateString() : 'N/A'}</TableCell>
                             </TableRow>
                         </TableBody>
                     </Table>
@@ -218,7 +218,7 @@ export default async function ClientDetailsPage({
                                  <TableCell>
                                     <Badge variant={ticket.priority === 'high' ? 'destructive' : ticket.priority === 'medium' ? 'secondary' : 'default'}>{ticket.priority}</Badge>
                                 </TableCell>
-                                <TableCell>{new Date(ticket.created_at).toLocaleString()}</TableCell>
+                                <TableCell>{ticket.created_at ? new Date(ticket.created_at).toLocaleString() : 'N/A'}</TableCell>
                             </TableRow>
                         ))}
                         </TableBody>
@@ -239,7 +239,7 @@ export default async function ClientDetailsPage({
                                 <TableCell className="capitalize">{h.action}</TableCell>
                                 <TableCell>{h.description}</TableCell>
                                 <TableCell>{h.created_by}</TableCell>
-                                <TableCell>{new Date(h.created_at).toLocaleString()}</TableCell>
+                                <TableCell>{h.created_at ? new Date(h.created_at).toLocaleString() : 'N/A'}</TableCell>
                             </TableRow>
                         ))}
                         </TableBody>
