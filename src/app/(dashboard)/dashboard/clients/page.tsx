@@ -15,19 +15,13 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 async function getClientsFromContracts() {
   try {
     const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
-    
-    // To avoid duplicates, we can create a map of clients
-    const clientsMap = new Map();
-    (data.results || []).forEach((contract: any) => {
-      if (!clientsMap.has(contract.customer_id)) {
-        clientsMap.set(contract.customer_id, {
-          id: contract.customer_id,
-          customer_name: contract.customer_name,
-          contract_start_date: contract.start_date,
-        });
-      }
-    });
-    return Array.from(clientsMap.values());
+    // Directly return the results to show all contract entries.
+    return (data.results || []).map((contract: any) => ({
+      id: contract.customer_id,
+      customer_name: contract.customer_name,
+      contract_start_date: contract.start_date,
+      contract_id: contract.id, // Use contract ID for a more unique key
+    }));
 
   } catch (error) {
     console.error('Error fetching clients from contracts:', error);
@@ -59,8 +53,8 @@ export default async function ClientsPage() {
           </TableHeader>
           <TableBody>
             {clients.length > 0 ? (
-              clients.map((client: any, index: number) => (
-                <TableRow key={`${client.id}-${index}`}>
+              clients.map((client: any) => (
+                <TableRow key={client.contract_id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar>
