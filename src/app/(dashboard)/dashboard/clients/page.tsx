@@ -13,11 +13,10 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
-async function getClients() {
+async function getClients(): Promise<any[]> {
   try {
     const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
-    // Filter out any clients that do not have the required fields to prevent errors.
-    return (data.results || []).filter((client: any) => client.id && client.customer_name && client.created_at);
+    return data.results || [];
   } catch (error) {
     console.error('Error fetching clients:', error);
     return [];
