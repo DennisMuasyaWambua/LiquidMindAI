@@ -9,6 +9,33 @@ import { financialData, sampleTransactionData } from '@/lib/data';
 import { financialAnomalyDetection, type FinancialAnomalyDetectionOutput } from '@/ai/flows/financial-anomaly-detection';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { ScrollArea } from '@/components/ui/scroll-area';
+
+function TransactionTable({ data }: { data: string }) {
+  const rows = data.trim().split('\n');
+  const headers = rows[0].split(',');
+  const body = rows.slice(1).map(row => row.split(','));
+
+  return (
+    <ScrollArea className="h-[200px] rounded-md border">
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    {headers.map(header => <TableHead key={header}>{header}</TableHead>)}
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {body.map((row, i) => (
+                    <TableRow key={i}>
+                        {row.map((cell, j) => <TableCell key={j}>{cell}</TableCell>)}
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+    </ScrollArea>
+  );
+}
 
 export default function FinancePage() {
   const [dataToAnalyze, setDataToAnalyze] = useState(sampleTransactionData);
@@ -83,16 +110,11 @@ export default function FinancePage() {
         <CardHeader>
           <CardTitle>AI-Powered Anomaly Detection</CardTitle>
           <CardDescription>
-            Input financial data (e.g., CSV format) to have the AI identify potential anomalies.
+            The table below shows sample transaction data. Click the button to have the AI identify potential anomalies from this data.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Textarea
-            placeholder="Paste your financial data here..."
-            className="min-h-[200px] font-code text-sm"
-            value={dataToAnalyze}
-            onChange={(e) => setDataToAnalyze(e.target.value)}
-          />
+          <TransactionTable data={dataToAnalyze} />
           <Button onClick={handleAnalyze} disabled={isLoading}>
             <Sparkles className="mr-2 h-4 w-4" />
             {isLoading ? 'Analyzing...' : 'Find Anomalies'}
