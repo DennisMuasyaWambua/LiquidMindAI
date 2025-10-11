@@ -34,7 +34,7 @@ export default function FinancePage() {
   const chartConfig = {
     profit: {
       label: "Profit",
-      color: "hsl(var(--primary))",
+      color: "hsl(var(--chart-1))",
     },
   };
 
@@ -54,13 +54,25 @@ export default function FinancePage() {
         </CardHeader>
         <CardContent>
           <div className="h-[350px] w-full">
-            <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+             <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
               <BarChart accessibilityLayer data={financialData.profit}>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `$${value / 1000}k`} />
-                <ChartTooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
-                <Bar dataKey="profit" fill="var(--color-profit)" radius={[4, 4, 0, 0]} />
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tickLine={false}
+                  tickMargin={10}
+                  axisLine={false}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(value) => `$${value / 1000}k`}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={<ChartTooltipContent />}
+                />
+                <Bar dataKey="profit" fill="var(--color-profit)" radius={4} />
               </BarChart>
             </ChartContainer>
           </div>
