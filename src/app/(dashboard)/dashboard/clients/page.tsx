@@ -59,8 +59,8 @@ export default async function ClientsPage() {
           </TableHeader>
           <TableBody>
             {clients.length > 0 ? (
-              clients.map((client: any) => (
-                <TableRow key={client.id}>
+              clients.map((client: any, index: number) => (
+                <TableRow key={`${client.id}-${index}`}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar>
