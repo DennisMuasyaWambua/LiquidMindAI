@@ -1,4 +1,5 @@
-import type { ReactNode, Suspense } from 'react';
+import type { ReactNode } from 'react';
+import React from 'react';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { DashboardSidebar } from '@/components/DashboardSidebar';
 import { DashboardHeader } from '@/components/DashboardHeader';
