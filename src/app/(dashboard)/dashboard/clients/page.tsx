@@ -12,25 +12,43 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
-async function getClientsFromContracts() {
+async function getClients() {
   try {
     const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
-    // Directly return the results to show all contract entries.
-    return (data.results || []).map((contract: any) => ({
-      id: contract.customer_id,
-      customer_name: contract.customer_name,
-      contract_start_date: contract.start_date,
-      contract_id: contract.id, // Use contract ID for a more unique key
-    }));
+    const contracts = data.results || [];
+
+    const clientMap = new Map();
+
+    for (const contract of contracts) {
+      if (!contract.customer_id || !contract.customer_name) continue;
+
+      const existingClient = clientMap.get(contract.customer_id);
+      const currentStartDate = contract.start_date ? new Date(contract.start_date) : null;
+
+      if (!existingClient) {
+        clientMap.set(contract.customer_id, {
+          id: contract.customer_id,
+          customer_name: contract.customer_name,
+          contract_start_date: currentStartDate ? currentStartDate.toISOString() : null,
+        });
+      } else {
+        const existingDate = existingClient.contract_start_date ? new Date(existingClient.contract_start_date) : null;
+        if (currentStartDate && (!existingDate || currentStartDate < existingDate)) {
+            existingClient.contract_start_date = currentStartDate.toISOString();
+        }
+      }
+    }
+
+    return Array.from(clientMap.values());
 
   } catch (error) {
-    console.error('Error fetching clients from contracts:', error);
+    console.error('Error fetching and processing clients from contracts:', error);
     return [];
   }
 }
 
 export default async function ClientsPage() {
-  const clients = await getClientsFromContracts();
+  const clients = await getClients();
   
   return (
     <div className="space-y-6">
@@ -54,7 +72,7 @@ export default async function ClientsPage() {
           <TableBody>
             {clients.length > 0 ? (
               clients.map((client: any) => (
-                <TableRow key={client.contract_id}>
+                <TableRow key={client.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar>
