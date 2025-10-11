@@ -7,16 +7,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClients() {
   try {
-    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
+    const data = await proxyDashboardRequest({ path: '/dashboard/customers/' });
     return data.results || [];
   } catch (error) {
     console.error('Error fetching clients:', error);
@@ -26,19 +24,6 @@ async function getClients() {
 
 export default async function ClientsPage() {
   const clients = await getClients();
-
-  const getRiskScore = (id: number) => (id % 100) + 1;
-
-  const formatCurrency = (value: string | number) => {
-    const numberValue = typeof value === 'string' ? parseFloat(value) : value;
-    if (isNaN(numberValue)) return 'N/A';
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(numberValue);
-  };
   
   return (
     <div className="space-y-6">
@@ -53,9 +38,7 @@ export default async function ClientsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Client</TableHead>
-              <TableHead className="hidden sm:table-cell">Status</TableHead>
-              <TableHead className="hidden md:table-cell">Total Value</TableHead>
-              <TableHead className="hidden md:table-cell">Risk Score</TableHead>
+              <TableHead className="hidden sm:table-cell">Created At</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -63,7 +46,6 @@ export default async function ClientsPage() {
           </TableHeader>
           <TableBody>
             {clients.map((client: any) => {
-              const riskScore = getRiskScore(client.id);
               return (
               <TableRow key={client.id}>
                 <TableCell>
@@ -76,22 +58,7 @@ export default async function ClientsPage() {
                   </div>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">
-                   <Badge variant={client.status === 'Active' ? 'default' : 'secondary'}>{client.status}</Badge>
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {formatCurrency(client.total_contract_value)}
-                </TableCell>
-                <TableCell className="hidden md:table-cell">
-                  <Badge
-                    variant={riskScore > 70 ? 'destructive' : riskScore > 40 ? 'secondary' : 'default'}
-                    className={cn(
-                        riskScore > 70 ? 'bg-red-100 text-red-800' :
-                        riskScore > 40 ? 'bg-yellow-100 text-yellow-800' :
-                        'bg-green-100 text-green-800'
-                    )}
-                  >
-                    {riskScore}%
-                  </Badge>
+                  {new Date(client.created_at).toLocaleDateString()}
                 </TableCell>
                 <TableCell className="text-right">
                   <Link href={`/dashboard/clients/${client.id}`} passHref>
