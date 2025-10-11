@@ -19,6 +19,7 @@ import {
 import { predictUpsellCrossSell, type PredictUpsellCrossSellOutput } from '@/ai/flows/upsell-cross-sell-predictions';
 import { BrainCircuit, Sparkles } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 type ClientSummary = {
   id: string;
@@ -36,8 +37,7 @@ export default function GrowthPage() {
     async function fetchClients() {
       setIsFetchingClients(true);
       try {
-        const res = await fetch('/api/dashboard/customers/');
-        const data = await res.json();
+        const data = await proxyDashboardRequest({ path: '/dashboard/customers/' });
         setClients(data.results || []);
       } catch (error) {
         console.error("Failed to fetch clients for growth page", error);
@@ -55,8 +55,8 @@ export default function GrowthPage() {
 
     let clientDetail;
     try {
-       const res = await fetch(`/api/dashboard/customers/${selectedClientId}/`);
-       clientDetail = await res.json();
+       const data = await proxyDashboardRequest({ path: `/dashboard/customers/${selectedClientId}/` });
+       clientDetail = data;
     } catch(e) {
       console.error("Failed to fetch client detail for prediction", e);
       setIsLoading(false);

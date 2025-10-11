@@ -16,18 +16,12 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight } from 'lucide-react';
+import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getDashboardSummary() {
   try {
-    const res = await fetch(
-      '/api/dashboard/summary/',
-      { next: { revalidate: 60 } } // Revalidate every 60 seconds
-    );
-    if (!res.ok) {
-      console.error('Failed to fetch dashboard summary');
-      return null;
-    }
-    return res.json();
+    const data = await proxyDashboardRequest({ path: '/dashboard/summary/' });
+    return data;
   } catch (error) {
     console.error('Error fetching dashboard summary:', error);
     return null;
@@ -36,12 +30,7 @@ async function getDashboardSummary() {
 
 async function getRecentClients() {
   try {
-    const res = await fetch(
-      '/api/dashboard/customers/?page_size=5',
-      { next: { revalidate: 60 } }
-    );
-    if (!res.ok) return [];
-    const data = await res.json();
+    const data = await proxyDashboardRequest({ path: '/dashboard/customers/?page_size=5'});
     return data.results || [];
   } catch (error) {
     console.error('Error fetching recent clients:', error);

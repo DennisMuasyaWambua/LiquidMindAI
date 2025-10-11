@@ -12,18 +12,11 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClients() {
   try {
-    const res = await fetch(
-      '/api/dashboard/customers/',
-      { next: { revalidate: 60 } }
-    );
-    if (!res.ok) {
-      console.error('Failed to fetch clients');
-      return [];
-    }
-    const data = await res.json();
+    const data = await proxyDashboardRequest({ path: '/dashboard/customers/' });
     return data.results || [];
   } catch (error) {
     console.error('Error fetching clients:', error);

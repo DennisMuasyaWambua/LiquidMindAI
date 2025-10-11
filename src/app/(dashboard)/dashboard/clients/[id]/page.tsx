@@ -29,14 +29,12 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { predictUpsellCrossSell } from '@/ai/flows/upsell-cross-sell-predictions';
+import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClientDetails(id: string) {
   try {
-    const res = await fetch(
-      `/api/dashboard/customers/${id}/`
-    );
-    if (!res.ok) return null;
-    return res.json();
+    const data = await proxyDashboardRequest({ path: `/dashboard/customers/${id}/`});
+    return data;
   } catch (error) {
     console.error('Failed to fetch client details:', error);
     return null;

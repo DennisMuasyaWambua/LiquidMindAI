@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 type ClientSummary = {
   id: string;
@@ -67,8 +68,7 @@ export default function FinancePage() {
     async function fetchClients() {
       setIsFetchingClients(true);
       try {
-        const res = await fetch('/api/dashboard/customers/');
-        const data = await res.json();
+        const data = await proxyDashboardRequest({ path: '/dashboard/customers/' });
         setClients(data.results || []);
       } catch (error) {
         console.error("Failed to fetch clients for finance page", error);
@@ -91,12 +91,7 @@ export default function FinancePage() {
       setAnalysisResult(null);
 
       try {
-        const res = await fetch(`/api/dashboard/customers/${selectedClientId}/comprehensive/`);
-        if (!res.ok) {
-            throw new Error(`Failed to fetch comprehensive data. Status: ${res.status}`);
-        }
-        // Assuming the comprehensive data is a CSV string in a 'financial_data_csv' field
-        const data = await res.json();
+        const data = await proxyDashboardRequest({ path: `/dashboard/customers/${selectedClientId}/comprehensive/` });
         setTransactionData(data.financial_data_csv || '');
       } catch (error) {
         console.error("Error fetching comprehensive data:", error);

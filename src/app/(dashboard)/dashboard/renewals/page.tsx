@@ -11,15 +11,11 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getContracts() {
     try {
-        const res = await fetch('/api/dashboard/contracts/', { next: { revalidate: 60 } });
-        if (!res.ok) {
-            console.error("Failed to fetch contracts");
-            return [];
-        }
-        const data = await res.json();
+        const data = await proxyDashboardRequest({ path: '/dashboard/contracts/' });
         return data.results || [];
     } catch(e) {
         console.error("Error fetching contracts", e);
