@@ -1,3 +1,4 @@
+
 import {
   Table,
   TableBody,
@@ -14,10 +15,34 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClients() {
   try {
-    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
-    return data.results || [];
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
+    const contracts = data.results || [];
+
+    // Use a Map to store unique clients by their ID, keeping only the earliest start date.
+    const clientMap = new Map<string, { id: string; customer_name: string; startDate: Date }>();
+
+    contracts.forEach((contract: any) => {
+      if (!contract.customer_id || !contract.customer_name) {
+        return; // Skip contracts without essential info
+      }
+      
+      const contractStartDate = new Date(contract.start_date);
+      const existingClient = clientMap.get(contract.customer_id);
+
+      if (!existingClient || contractStartDate < existingClient.startDate) {
+        clientMap.set(contract.customer_id, {
+          id: contract.customer_id,
+          customer_name: contract.customer_name,
+          startDate: contractStartDate,
+        });
+      }
+    });
+
+    // Convert the map values back to an array
+    return Array.from(clientMap.values());
+
   } catch (error) {
-    console.error('Error fetching clients:', error);
+    console.error('Error fetching and processing clients:', error);
     return [];
   }
 }
@@ -46,7 +71,7 @@ export default async function ClientsPage() {
           </TableHeader>
           <TableBody>
             {clients.length > 0 ? (
-              clients.map((client: any) => (
+              clients.map((client) => (
                 <TableRow key={client.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
@@ -58,7 +83,7 @@ export default async function ClientsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {client.created_at ? new Date(client.created_at).toLocaleDateString() : 'N/A'}
+                    {client.startDate ? client.startDate.toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/dashboard/clients/${client.id}`} passHref>
