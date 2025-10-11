@@ -38,7 +38,7 @@ export default async function ClientsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Client</TableHead>
-              <TableHead className="hidden sm:table-cell">Created At</TableHead>
+              <TableHead className="hidden sm:table-cell">Client Since</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
