@@ -68,7 +68,7 @@ export default function FinancePage() {
     async function fetchClients() {
       setIsFetchingClients(true);
       try {
-        const data = await proxyDashboardRequest({ path: '/dashboard/customers/' });
+        const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
         setClients(data.results || []);
       } catch (error) {
         console.error("Failed to fetch clients for finance page", error);
@@ -91,7 +91,7 @@ export default function FinancePage() {
       setAnalysisResult(null);
 
       try {
-        const data = await proxyDashboardRequest({ path: `/dashboard/customers/${selectedClientId}/comprehensive/` });
+        const data = await proxyDashboardRequest({ path: `/api/dashboard/customers/${selectedClientId}/comprehensive/` });
         setTransactionData(data.financial_data_csv || '');
       } catch (error) {
         console.error("Error fetching comprehensive data:", error);

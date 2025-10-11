@@ -20,7 +20,7 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getDashboardSummary() {
   try {
-    const data = await proxyDashboardRequest({ path: '/dashboard/summary/' });
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/summary/' });
     return data;
   } catch (error) {
     console.error('Error fetching dashboard summary:', error);
@@ -30,7 +30,7 @@ async function getDashboardSummary() {
 
 async function getRecentClients() {
   try {
-    const data = await proxyDashboardRequest({ path: '/dashboard/customers/?page_size=5'});
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/?page_size=5'});
     return data.results || [];
   } catch (error) {
     console.error('Error fetching recent clients:', error);

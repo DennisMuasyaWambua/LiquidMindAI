@@ -30,7 +30,7 @@ const dashboardProxyFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      const response = await fetch(`https://whatsappinventoryragbot-production.up.railway.app/api${input.path}`, {
+      const response = await fetch(`https://whatsappinventoryragbot-production.up.railway.app${input.path}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

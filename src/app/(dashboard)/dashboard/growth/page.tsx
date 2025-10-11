@@ -37,7 +37,7 @@ export default function GrowthPage() {
     async function fetchClients() {
       setIsFetchingClients(true);
       try {
-        const data = await proxyDashboardRequest({ path: '/dashboard/customers/' });
+        const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
         setClients(data.results || []);
       } catch (error) {
         console.error("Failed to fetch clients for growth page", error);
@@ -55,7 +55,7 @@ export default function GrowthPage() {
 
     let clientDetail;
     try {
-       const data = await proxyDashboardRequest({ path: `/dashboard/customers/${selectedClientId}/` });
+       const data = await proxyDashboardRequest({ path: `/api/dashboard/customers/${selectedClientId}/` });
        clientDetail = data;
     } catch(e) {
       console.error("Failed to fetch client detail for prediction", e);

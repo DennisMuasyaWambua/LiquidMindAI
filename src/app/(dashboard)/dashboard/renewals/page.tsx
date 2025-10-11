@@ -15,7 +15,7 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getContracts() {
     try {
-        const data = await proxyDashboardRequest({ path: '/dashboard/contracts/' });
+        const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
         return data.results || [];
     } catch(e) {
         console.error("Error fetching contracts", e);
