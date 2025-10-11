@@ -34,111 +34,9 @@ export type Client = {
   issues: Issue[];
 };
 
-export const clients: Client[] = [
-  {
-    id: '1',
-    name: 'Innovate Corp',
-    email: 'contact@innovatecorp.com',
-    avatar: 'https://picsum.photos/seed/innovate/100/100',
-    company: 'Innovate Corp',
-    role: 'Tech Solutions',
-    renewalDate: '2024-10-15',
-    contractValue: 75000,
-    riskScore: 25,
-    products: [
-      { name: 'QuantumDB', type: 'Software', status: 'Active' },
-      { name: 'Analytics Suite', type: 'Software', status: 'Active' },
-    ],
-    paymentHistory: [
-      { id: 'pay_1', amount: 6250, date: '2024-07-01', status: 'Paid' },
-      { id: 'pay_2', amount: 6250, date: '2024-06-01', status: 'Paid' },
-    ],
-    issues: [
-      { id: 'iss_1', summary: 'API latency spikes', status: 'Resolved', reportedDate: '2024-06-20', priority: 'High' },
-    ],
-  },
-  {
-    id: '2',
-    name: 'Synergy Ltd',
-    email: 'ceo@synergyltd.com',
-    avatar: 'https://picsum.photos/seed/synergy/100/100',
-    company: 'Synergy Ltd',
-    role: 'Logistics',
-    renewalDate: '2024-08-22',
-    contractValue: 50000,
-    riskScore: 85,
-    products: [
-      { name: 'FleetManager Pro', type: 'Software', status: 'Active' },
-    ],
-    paymentHistory: [
-      { id: 'pay_3', amount: 4166, date: '2024-07-05', status: 'Paid' },
-      { id: 'pay_4', amount: 4166, date: '2024-06-05', status: 'Overdue' },
-    ],
-    issues: [
-      { id: 'iss_2', summary: 'GPS tracking inaccurate', status: 'In Progress', reportedDate: '2024-07-10', priority: 'High' },
-      { id: 'iss_3', summary: 'Login issues on mobile', status: 'Open', reportedDate: '2024-07-18', priority: 'Medium' },
-    ],
-  },
-  {
-    id: '3',
-    name: 'Apex Industries',
-    email: 'ops@apexind.com',
-    avatar: 'https://picsum.photos/seed/apex/100/100',
-    company: 'Apex Industries',
-    role: 'Manufacturing',
-    renewalDate: '2025-01-30',
-    contractValue: 120000,
-    riskScore: 10,
-    products: [
-      { name: 'SupplyChain OS', type: 'Software', status: 'Active' },
-      { name: 'Factory-AI', type: 'Software', status: 'Active' },
-      { name: 'Premium Support', type: 'Service', status: 'Active' },
-    ],
-    paymentHistory: [
-      { id: 'pay_5', amount: 10000, date: '2024-07-15', status: 'Paid' },
-    ],
-    issues: [],
-  },
-  {
-    id: '4',
-    name: 'NextGen Retail',
-    email: 'pm@nextgenretail.io',
-    avatar: 'https://picsum.photos/seed/nextgen/100/100',
-    company: 'NextGen Retail',
-    role: 'E-commerce',
-    renewalDate: '2024-09-05',
-    contractValue: 45000,
-    riskScore: 60,
-    products: [
-      { name: 'Commerce-Flow', type: 'Software', status: 'Active' },
-    ],
-    paymentHistory: [
-      { id: 'pay_6', amount: 3750, date: '2024-07-10', status: 'Paid' },
-    ],
-    issues: [
-      { id: 'iss_4', summary: 'Search functionality slow', status: 'Open', reportedDate: '2024-07-22', priority: 'Low' },
-    ],
-  },
-  {
-    id: '5',
-    name: 'HealthFirst Group',
-    email: 'admin@healthfirst.org',
-    avatar: 'https://picsum.photos/seed/healthfirst/100/100',
-    company: 'HealthFirst Group',
-    role: 'Healthcare',
-    renewalDate: '2024-11-20',
-    contractValue: 250000,
-    riskScore: 15,
-    products: [
-      { name: 'PatientRecord Secure', type: 'Software', status: 'Active' },
-      { name: 'Compliance Reporting', type: 'Service', status: 'Active' },
-    ],
-    paymentHistory: [
-      { id: 'pay_7', amount: 20833, date: '2024-07-01', status: 'Paid' },
-    ],
-    issues: [],
-  },
-];
+// The 'clients' array is now deprecated and will be removed in a future update.
+// Data is now fetched from the API.
+export const clients: Client[] = [];
 
 export const financialData = {
   revenue: [
@@ -188,6 +86,8 @@ export type ClientData = {
   futureNeeds: string,
 };
 
+// This function is now deprecated and will be removed in a future update.
+// AI insight data should be constructed from the live API response.
 export function getClientDataForAI(clientId: string): ClientData | null {
   const client = clients.find(c => c.id === clientId);
   if (!client) return null;

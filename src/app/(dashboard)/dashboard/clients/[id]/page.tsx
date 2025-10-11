@@ -1,4 +1,3 @@
-import { clients, type Client } from '@/lib/data';
 import { notFound } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -29,19 +28,32 @@ import {
   MessageSquareWarning,
   BrainCircuit,
   FileText,
-  Calendar,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { predictUpsellCrossSell } from '@/ai/flows/upsell-cross-sell-predictions';
-import { getClientDataForAI } from '@/lib/data';
 
-async function AIEnhancedInsights({ client }: { client: Client }) {
-  const clientDataForAI = getClientDataForAI(client.id);
-  if (!clientDataForAI) return null;
+async function getClientDetails(id: string) {
+    try {
+        const res = await fetch(`https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/${id}/`);
+        if (!res.ok) return null;
+        return res.json();
+    } catch (error) {
+        console.error("Failed to fetch client details:", error);
+        return null;
+    }
+}
+
+async function AIEnhancedInsights({ client }: { client: any }) {
+  // Constructing a simplified client data object for the AI flow
+  const clientDataForAI = {
+      products: client.contracts?.map((c: any) => c.service) ?? [],
+      paymentHistory: `Client has ${client.contracts?.filter((c:any) => c.billing_status === 'paid').length} paid contracts.`,
+      recentIssues: client.tickets?.map((t: any) => `${t.title} (Priority: ${t.priority}, Status: ${t.status})`) ?? [],
+  };
 
   const predictions = await predictUpsellCrossSell({
     clientData: JSON.stringify(clientDataForAI),
-    currentProducts: client.products.map(p => p.name).join(', '),
+    currentProducts: client.contracts?.map((c: any) => c.service).join(', ') ?? '',
     businessGoals: 'Increase efficiency and reduce operational costs.',
   });
 
@@ -82,35 +94,41 @@ async function AIEnhancedInsights({ client }: { client: Client }) {
   );
 }
 
-export default function ClientDetailsPage({ params }: { params: { id: string } }) {
-  const client = clients.find((c) => c.id === params.id);
+export default async function ClientDetailsPage({ params }: { params: { id: string } }) {
+  const client = await getClientDetails(params.id);
 
   if (!client) {
     notFound();
   }
+
+  const riskScore = (client.id % 100) + 1; // Placeholder for risk score
+
+  const mainContract = client.contracts?.[0];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20 border-2 border-primary">
-            <AvatarImage src={client.avatar} alt={client.name} data-ai-hint="company logo"/>
-            <AvatarFallback className="text-2xl">{client.name.charAt(0)}</AvatarFallback>
+            <AvatarImage src={`https://picsum.photos/seed/${client.id}/100/100`} alt={client.customer_name} data-ai-hint="company logo"/>
+            <AvatarFallback className="text-2xl">{client.customer_name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div>
-            <h1 className="text-3xl font-bold font-headline">{client.name}</h1>
+            <h1 className="text-3xl font-bold font-headline">{client.customer_name}</h1>
             <p className="text-muted-foreground">{client.email}</p>
           </div>
         </div>
         <div className="flex items-center gap-4">
           <div className="text-right">
              <p className="text-sm text-muted-foreground">Risk Score</p>
-             <p className={cn("text-2xl font-bold", client.riskScore > 70 ? 'text-red-500' : client.riskScore > 40 ? 'text-yellow-500' : 'text-green-500')}>{client.riskScore}%</p>
+             <p className={cn("text-2xl font-bold", riskScore > 70 ? 'text-red-500' : riskScore > 40 ? 'text-yellow-500' : 'text-green-500')}>{riskScore}%</p>
           </div>
-          <div className="text-right">
-             <p className="text-sm text-muted-foreground">Renewal Date</p>
-             <p className="text-lg font-semibold">{new Date(client.renewalDate).toLocaleDateString()}</p>
-          </div>
+          {mainContract && (
+            <div className="text-right">
+                <p className="text-sm text-muted-foreground">Renewal Date</p>
+                <p className="text-lg font-semibold">{new Date(mainContract.end_date).toLocaleDateString()}</p>
+            </div>
+          )}
         </div>
       </div>
       
@@ -124,25 +142,26 @@ export default function ClientDetailsPage({ params }: { params: { id: string } }
         <TabsContent value="overview" className="mt-4">
            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <AIEnhancedInsights client={client}/>
-
-               <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="text-primary" />
-                    Contract Details
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4 text-sm">
-                   <div className="flex justify-between">
-                      <span className="text-muted-foreground">Contract Value</span>
-                      <span className="font-semibold">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(client.contractValue)}</span>
-                   </div>
-                   <div className="flex justify-between">
-                      <span className="text-muted-foreground">Renewal Date</span>
-                      <span className="font-semibold">{new Date(client.renewalDate).toLocaleDateString()}</span>
-                   </div>
-                </CardContent>
-              </Card>
+               {mainContract && (
+                 <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <FileText className="text-primary" />
+                      Contract Details
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4 text-sm">
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Contract Value</span>
+                        <span className="font-semibold">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(mainContract.contract_value)}</span>
+                     </div>
+                     <div className="flex justify-between">
+                        <span className="text-muted-foreground">Renewal Date</span>
+                        <span className="font-semibold">{new Date(mainContract.end_date).toLocaleDateString()}</span>
+                     </div>
+                  </CardContent>
+                </Card>
+               )}
            </div>
         </TabsContent>
         <TabsContent value="products" className="mt-4">
@@ -163,12 +182,12 @@ export default function ClientDetailsPage({ params }: { params: { id: string } }
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {client.products.map((product) => (
-                    <TableRow key={product.name}>
-                      <TableCell className="font-medium">{product.name}</TableCell>
-                      <TableCell>{product.type}</TableCell>
+                  {client.contracts?.map((contract: any) => (
+                    <TableRow key={contract.id}>
+                      <TableCell className="font-medium">{contract.service}</TableCell>
+                      <TableCell>{contract.mrr > 0 ? "Subscription" : "One-time"}</TableCell>
                       <TableCell>
-                        <Badge variant={product.status === 'Active' ? 'default' : 'secondary'}>{product.status}</Badge>
+                        <Badge variant={contract.billing_status === 'paid' ? 'default' : 'secondary'}>{contract.billing_status}</Badge>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -182,27 +201,27 @@ export default function ClientDetailsPage({ params }: { params: { id: string } }
             <CardHeader>
               <CardTitle>
                 <CircleDollarSign className="inline-block mr-2 text-primary" />
-                Payment History
+                Billing History
               </CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date</TableHead>
+                    <TableHead>Contract</TableHead>
                     <TableHead>Amount</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {client.paymentHistory.map((payment) => (
-                    <TableRow key={payment.id}>
-                      <TableCell>{new Date(payment.date).toLocaleDateString()}</TableCell>
-                      <TableCell>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(payment.amount)}</TableCell>
+                  {client.contracts?.map((contract: any) => (
+                    <TableRow key={contract.id}>
+                      <TableCell>{contract.service}</TableCell>
+                      <TableCell>{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(contract.contract_value)}</TableCell>
                       <TableCell>
-                        <Badge variant={payment.status === 'Paid' ? 'default' : payment.status === 'Overdue' ? 'destructive' : 'secondary'}
-                        className={cn(payment.status === 'Paid' && 'bg-green-100 text-green-800')}
-                        >{payment.status}</Badge>
+                        <Badge variant={contract.billing_status === 'paid' ? 'default' : contract.billing_status === 'overdue' ? 'destructive' : 'secondary'}
+                        className={cn(contract.billing_status === 'paid' && 'bg-green-100 text-green-800')}
+                        >{contract.billing_status}</Badge>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -216,11 +235,11 @@ export default function ClientDetailsPage({ params }: { params: { id: string } }
             <CardHeader>
               <CardTitle>
                 <MessageSquareWarning className="inline-block mr-2 text-primary" />
-                Problem Log
+                Support Tickets
               </CardTitle>
             </CardHeader>
             <CardContent>
-               {client.issues.length > 0 ? (
+               {client.tickets?.length > 0 ? (
                 <Table>
                     <TableHeader>
                     <TableRow>
@@ -231,18 +250,18 @@ export default function ClientDetailsPage({ params }: { params: { id: string } }
                     </TableRow>
                     </TableHeader>
                     <TableBody>
-                    {client.issues.map((issue) => (
-                        <TableRow key={issue.id}>
-                          <TableCell>{new Date(issue.reportedDate).toLocaleDateString()}</TableCell>
-                          <TableCell className="font-medium">{issue.summary}</TableCell>
+                    {client.tickets.map((ticket: any) => (
+                        <TableRow key={ticket.id}>
+                          <TableCell>{new Date(ticket.created_at).toLocaleDateString()}</TableCell>
+                          <TableCell className="font-medium">{ticket.title}</TableCell>
                           <TableCell>
-                            <Badge variant={issue.priority === 'High' ? 'destructive' : 'secondary'}>{issue.priority}</Badge>
+                            <Badge variant={ticket.priority === 'High' ? 'destructive' : 'secondary'}>{ticket.priority}</Badge>
                           </TableCell>
                           <TableCell>
-                              <Badge variant={issue.status === 'Resolved' ? 'default' : issue.status === 'Open' ? 'destructive' : 'secondary'}
-                                className={cn(issue.status === 'Resolved' && 'bg-green-100 text-green-800', issue.status === 'In Progress' && 'bg-blue-100 text-blue-800' )}
+                              <Badge variant={ticket.status === 'Resolved' ? 'default' : ticket.status === 'Open' ? 'destructive' : 'secondary'}
+                                className={cn(ticket.status === 'Resolved' && 'bg-green-100 text-green-800', ticket.status === 'In Progress' && 'bg-blue-100 text-blue-800' )}
                               >
-                                {issue.status}
+                                {ticket.status}
                               </Badge>
                           </TableCell>
                         </TableRow>

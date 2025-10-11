@@ -7,6 +7,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Skeleton } from '../ui/skeleton';
 
 type StatCardProps = {
   title: string;
@@ -25,6 +26,7 @@ export function StatCard({
   change,
   changeType,
 }: StatCardProps) {
+  const isLoading = value === 'N/A';
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -32,27 +34,36 @@ export function StatCard({
         <Icon className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        <div className="flex items-center text-xs text-muted-foreground">
-          {change && (
-            <div
-              className={cn(
-                'flex items-center gap-1 mr-2',
-                changeType === 'increase'
-                  ? 'text-green-600'
-                  : 'text-red-600'
+        {isLoading ? (
+          <>
+            <Skeleton className="h-8 w-3/4 mb-1" />
+            <Skeleton className="h-4 w-1/2" />
+          </>
+        ) : (
+          <>
+            <div className="text-2xl font-bold">{value}</div>
+            <div className="flex items-center text-xs text-muted-foreground">
+              {change && (
+                <div
+                  className={cn(
+                    'flex items-center gap-1 mr-2',
+                    changeType === 'increase'
+                      ? 'text-green-600'
+                      : 'text-red-600'
+                  )}
+                >
+                  {changeType === 'increase' ? (
+                    <ArrowUp className="h-3 w-3" />
+                  ) : (
+                    <ArrowDown className="h-3 w-3" />
+                  )}
+                  {change}
+                </div>
               )}
-            >
-              {changeType === 'increase' ? (
-                <ArrowUp className="h-3 w-3" />
-              ) : (
-                <ArrowDown className="h-3 w-3" />
-              )}
-              {change}
+              <span>{period}</span>
             </div>
-          )}
-          <span>{period}</span>
-        </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );

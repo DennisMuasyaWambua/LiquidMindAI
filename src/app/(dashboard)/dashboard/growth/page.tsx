@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -16,37 +16,63 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { clients, getClientDataForAI } from '@/lib/data';
 import { predictUpsellCrossSell, type PredictUpsellCrossSellOutput } from '@/ai/flows/upsell-cross-sell-predictions';
 import { BrainCircuit, Sparkles } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
+type ClientSummary = {
+  id: string;
+  customer_name: string;
+}
+
 export default function GrowthPage() {
+  const [clients, setClients] = useState<ClientSummary[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetchingClients, setIsFetchingClients] = useState(true);
   const [predictions, setPredictions] = useState<PredictUpsellCrossSellOutput | null>(null);
+
+  useEffect(() => {
+    async function fetchClients() {
+      setIsFetchingClients(true);
+      try {
+        const res = await fetch('https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/');
+        const data = await res.json();
+        setClients(data.results || []);
+      } catch (error) {
+        console.error("Failed to fetch clients for growth page", error);
+      } finally {
+        setIsFetchingClients(false);
+      }
+    }
+    fetchClients();
+  }, []);
 
   const handlePrediction = async () => {
     if (!selectedClientId) return;
     setIsLoading(true);
     setPredictions(null);
 
-    const client = clients.find(c => c.id === selectedClientId);
-    if (!client) {
-        setIsLoading(false);
-        return;
-    }
-    
-    const clientDataForAI = getClientDataForAI(client.id);
-    if (!clientDataForAI) {
+    let clientDetail;
+    try {
+       const res = await fetch(`https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/${selectedClientId}/`);
+       clientDetail = await res.json();
+    } catch(e) {
+      console.error("Failed to fetch client detail for prediction", e);
       setIsLoading(false);
       return;
     }
 
+    const clientDataForAI = {
+        products: clientDetail.contracts?.map((c: any) => c.service) ?? [],
+        paymentHistory: `Client has ${clientDetail.contracts?.filter((c:any) => c.billing_status === 'paid').length} paid contracts.`,
+        recentIssues: clientDetail.tickets?.map((t: any) => `${t.title} (Priority: ${t.priority}, Status: ${t.status})`) ?? [],
+    };
+  
     try {
       const result = await predictUpsellCrossSell({
         clientData: JSON.stringify(clientDataForAI),
-        currentProducts: client.products.map(p => p.name).join(', '),
+        currentProducts: clientDataForAI.products.join(', '),
         businessGoals: 'Increase efficiency and expand capabilities.',
       });
       setPredictions(result);
@@ -74,14 +100,14 @@ export default function GrowthPage() {
           <CardDescription>Select a client to generate actionable recommendations.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col sm:flex-row items-center gap-4">
-          <Select onValueChange={setSelectedClientId}>
+          <Select onValueChange={setSelectedClientId} disabled={isFetchingClients}>
             <SelectTrigger className="w-full sm:w-[280px]">
-              <SelectValue placeholder="Select a client" />
+              <SelectValue placeholder={isFetchingClients ? "Loading clients..." : "Select a client"} />
             </SelectTrigger>
             <SelectContent>
               {clients.map((client) => (
                 <SelectItem key={client.id} value={client.id}>
-                  {client.name}
+                  {client.customer_name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -113,7 +139,7 @@ export default function GrowthPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BrainCircuit className="text-primary" />
-              AI Recommendations for {selectedClient.name}
+              AI Recommendations for {selectedClient.customer_name}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">

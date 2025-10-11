@@ -8,16 +8,32 @@ import {
 } from '@/components/ui/table';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { clients } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
-export default function RenewalsPage() {
-    const upcomingRenewals = clients
-    .map(c => ({...c, renewalDateObj: new Date(c.renewalDate)}))
-    .filter(c => c.renewalDateObj > new Date())
-    .sort((a,b) => a.renewalDateObj.getTime() - b.renewalDateObj.getTime());
+async function getContracts() {
+    try {
+        const res = await fetch('https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/contracts/', { next: { revalidate: 60 } });
+        if (!res.ok) {
+            console.error("Failed to fetch contracts");
+            return [];
+        }
+        const data = await res.json();
+        return data.results || [];
+    } catch(e) {
+        console.error("Error fetching contracts", e);
+        return [];
+    }
+}
+
+export default async function RenewalsPage() {
+    const contracts = await getContracts();
+
+    const upcomingRenewals = contracts
+    .map((c: any) => ({...c, renewalDateObj: new Date(c.end_date)}))
+    .filter((c: any) => c.renewalDateObj > new Date())
+    .sort((a: any,b: any) => a.renewalDateObj.getTime() - b.renewalDateObj.getTime());
 
 
   return (
@@ -46,34 +62,35 @@ export default function RenewalsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {upcomingRenewals.map((client) => {
-                const daysLeft = Math.ceil((client.renewalDateObj.getTime() - new Date().getTime()) / (1000 * 3600 * 24));
+              {upcomingRenewals.map((contract: any) => {
+                const daysLeft = Math.ceil((contract.renewalDateObj.getTime() - new Date().getTime()) / (1000 * 3600 * 24));
+                const riskScore = (contract.customer_id % 100) + 1;
                 return (
-                <TableRow key={client.id}>
-                  <TableCell className="font-medium">{client.name}</TableCell>
-                  <TableCell>{client.renewalDateObj.toLocaleDateString()}</TableCell>
+                <TableRow key={contract.id}>
+                  <TableCell className="font-medium">{contract.customer_name}</TableCell>
+                  <TableCell>{contract.renewalDateObj.toLocaleDateString()}</TableCell>
                   <TableCell>
                     <span className={cn(daysLeft < 30 ? 'text-red-600 font-bold' : daysLeft < 90 ? 'text-yellow-600 font-semibold' : '')}>
                       {daysLeft} days
                     </span>
                   </TableCell>
                   <TableCell>
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(client.contractValue)}
+                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(contract.contract_value)}
                   </TableCell>
                   <TableCell>
                     <Badge
-                      variant={client.riskScore > 70 ? 'destructive' : client.riskScore > 40 ? 'secondary' : 'default'}
+                      variant={riskScore > 70 ? 'destructive' : riskScore > 40 ? 'secondary' : 'default'}
                       className={cn(
-                          client.riskScore > 70 ? 'bg-red-100 text-red-800' :
-                          client.riskScore > 40 ? 'bg-yellow-100 text-yellow-800' :
+                          riskScore > 70 ? 'bg-red-100 text-red-800' :
+                          riskScore > 40 ? 'bg-yellow-100 text-yellow-800' :
                           'bg-green-100 text-green-800'
                       )}
                     >
-                      {client.riskScore}%
+                      {riskScore}%
                     </Badge>
                   </TableCell>
                    <TableCell>
-                    <Link href={`/dashboard/clients/${client.id}`}>
+                    <Link href={`/dashboard/clients/${contract.customer_id}`}>
                       <Button variant="outline" size="sm">View Client</Button>
                     </Link>
                   </TableCell>
