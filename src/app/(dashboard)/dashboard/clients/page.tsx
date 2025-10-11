@@ -12,18 +12,31 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
-async function getClients() {
+async function getClientsFromContracts() {
   try {
-    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
-    return data.results || [];
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
+    
+    // To avoid duplicates, we can create a map of clients
+    const clientsMap = new Map();
+    (data.results || []).forEach((contract: any) => {
+      if (!clientsMap.has(contract.customer_id)) {
+        clientsMap.set(contract.customer_id, {
+          id: contract.customer_id,
+          customer_name: contract.customer_name,
+          contract_start_date: contract.start_date,
+        });
+      }
+    });
+    return Array.from(clientsMap.values());
+
   } catch (error) {
-    console.error('Error fetching clients:', error);
+    console.error('Error fetching clients from contracts:', error);
     return [];
   }
 }
 
 export default async function ClientsPage() {
-  const clients = await getClients();
+  const clients = await getClientsFromContracts();
   
   return (
     <div className="space-y-6">
@@ -58,7 +71,7 @@ export default async function ClientsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {client.created_at ? new Date(client.created_at).toLocaleDateString() : 'N/A'}
+                    {client.contract_start_date ? new Date(client.contract_start_date).toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/dashboard/clients/${client.id}`} passHref>
