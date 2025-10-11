@@ -67,7 +67,7 @@ export default function FinancePage() {
     async function fetchClients() {
       setIsFetchingClients(true);
       try {
-        const res = await fetch('/api/dashboard/customers/');
+        const res = await fetch('https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/');
         const data = await res.json();
         setClients(data.results || []);
       } catch (error) {
@@ -91,7 +91,7 @@ export default function FinancePage() {
       setAnalysisResult(null);
 
       try {
-        const res = await fetch(`/api/dashboard/customers/${selectedClientId}/comprehensive/`);
+        const res = await fetch(`https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/${selectedClientId}/comprehensive/`);
         if (!res.ok) {
             throw new Error(`Failed to fetch comprehensive data. Status: ${res.status}`);
         }
