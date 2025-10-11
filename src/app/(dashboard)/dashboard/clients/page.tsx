@@ -14,7 +14,7 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClients() {
   try {
-    const data = await proxyDashboardRequest({ path: '/dashboard/customers/' });
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
     return data.results || [];
   } catch (error) {
     console.error('Error fetching clients:', error);

@@ -28,7 +28,7 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClientDetails(id: string) {
   try {
-    const data = await proxyDashboardRequest({ path: `/dashboard/customers/${id}/comprehensive/` });
+    const data = await proxyDashboardRequest({ path: `/api/dashboard/customers/${id}/comprehensive/` });
     return data;
   } catch (error) {
     console.error('Failed to fetch client details:', error);
