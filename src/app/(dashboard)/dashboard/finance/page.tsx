@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
-import { ChartTooltipContent } from '@/components/ui/chart';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { financialData, sampleTransactionData } from '@/lib/data';
 import { financialAnomalyDetection, type FinancialAnomalyDetectionOutput } from '@/ai/flows/financial-anomaly-detection';
 import { AlertTriangle, Sparkles } from 'lucide-react';
@@ -30,6 +30,13 @@ export default function FinancePage() {
       setIsLoading(false);
     }
   };
+  
+  const chartConfig = {
+    profit: {
+      label: "Profit",
+      color: "hsl(var(--primary))",
+    },
+  };
 
   return (
     <div className="space-y-6">
@@ -47,15 +54,15 @@ export default function FinancePage() {
         </CardHeader>
         <CardContent>
           <div className="h-[350px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={financialData.profit}>
+            <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+              <BarChart accessibilityLayer data={financialData.profit}>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis dataKey="month" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} tickFormatter={(value) => `$${value / 1000}k`} />
-                <Tooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
-                <Bar dataKey="profit" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <ChartTooltip cursor={{ fill: 'hsl(var(--muted))' }} content={<ChartTooltipContent />} />
+                <Bar dataKey="profit" fill="var(--color-profit)" radius={[4, 4, 0, 0]} />
               </BarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </div>
         </CardContent>
       </Card>
