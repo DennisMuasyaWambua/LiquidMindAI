@@ -16,23 +16,53 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 type Client = {
   id: string;
   name: string;
-  clientSince: string;
+  clientSince: string | null;
 };
 
 async function getClients(): Promise<Client[]> {
   try {
-    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
-    
-    if (!data.results || !Array.isArray(data.results)) {
-      console.error('Unexpected API response structure for customers:', data);
+    const customersResponse = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
+    const customers = customersResponse.results;
+
+    if (!customers || !Array.isArray(customers)) {
+      console.error('Unexpected API response structure for customers:', customersResponse);
       return [];
     }
     
-    return data.results.map((customer: any) => ({
-      id: customer.id,
-      name: customer.customer_name,
-      clientSince: customer.created_at,
-    }));
+    const clientPromises = customers.map(async (customer: any) => {
+        try {
+            const comprehensiveData = await proxyDashboardRequest({ path: `/api/dashboard/customers/${customer.id}/comprehensive/` });
+            
+            let earliestStartDate: Date | null = null;
+            if (comprehensiveData.contracts && Array.isArray(comprehensiveData.contracts)) {
+                for (const contract of comprehensiveData.contracts) {
+                    if (contract.start_date) {
+                        const startDate = new Date(contract.start_date);
+                        if (!earliestStartDate || startDate < earliestStartDate) {
+                            earliestStartDate = startDate;
+                        }
+                    }
+                }
+            }
+
+            return {
+                id: customer.id,
+                name: customer.customer_name,
+                clientSince: earliestStartDate ? earliestStartDate.toISOString() : customer.created_at,
+            };
+        } catch (error) {
+            console.error(`Failed to fetch comprehensive data for client ${customer.id}`, error);
+            // Fallback to basic customer data if comprehensive fetch fails
+            return {
+                id: customer.id,
+                name: customer.customer_name,
+                clientSince: customer.created_at, 
+            };
+        }
+    });
+
+    const clients = await Promise.all(clientPromises);
+    return clients;
 
   } catch (error) {
     console.error('Error fetching and processing clients:', error);
@@ -64,7 +94,9 @@ export default async function ClientsPage() {
           </TableHeader>
           <TableBody>
             {clients.length > 0 ? (
+              
               clients.map((client) => (
+                
                 <TableRow key={client.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
