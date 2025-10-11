@@ -15,37 +15,11 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClients() {
   try {
-    const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
-    const contracts = data.results || [];
-
-    // Use a Map to store unique clients by their ID, ensuring we only keep the one with the earliest start date.
-    const clientMap = new Map<string, { id: string; customer_name: string; startDate: Date }>();
-
-    contracts.forEach((contract: any) => {
-      // Skip any contract that doesn't have the required information.
-      if (!contract.customer_id || !contract.customer_name || !contract.start_date) {
-        return;
-      }
-      
-      const contractStartDate = new Date(contract.start_date);
-      const existingClient = clientMap.get(contract.customer_id);
-
-      // If we haven't seen this client before, or if this new contract has an earlier start date,
-      // add or update the client in our map.
-      if (!existingClient || contractStartDate < existingClient.startDate) {
-        clientMap.set(contract.customer_id, {
-          id: contract.customer_id,
-          customer_name: contract.customer_name,
-          startDate: contractStartDate,
-        });
-      }
-    });
-
-    // Convert the map's values back into an array to be rendered.
-    return Array.from(clientMap.values());
-
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
+    // Filter out any clients that do not have the required fields to prevent errors.
+    return (data.results || []).filter((client: any) => client.id && client.customer_name && client.created_at);
   } catch (error) {
-    console.error('Error fetching and processing clients:', error);
+    console.error('Error fetching clients:', error);
     return [];
   }
 }
@@ -74,7 +48,7 @@ export default async function ClientsPage() {
           </TableHeader>
           <TableBody>
             {clients.length > 0 ? (
-              clients.map((client) => (
+              clients.map((client: any) => (
                 <TableRow key={client.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
@@ -86,7 +60,7 @@ export default async function ClientsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {client.startDate ? client.startDate.toLocaleDateString() : 'N/A'}
+                    {client.created_at ? new Date(client.created_at).toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/dashboard/clients/${client.id}`} passHref>
