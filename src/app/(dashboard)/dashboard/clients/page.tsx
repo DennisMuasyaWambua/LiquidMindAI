@@ -65,7 +65,7 @@ export default async function ClientsPage() {
                     <div className="flex items-center gap-3">
                       <Avatar>
                         <AvatarImage src={`https://picsum.photos/seed/${client.id}/100/100`} alt={client.customer_name} data-ai-hint="company logo" />
-                        <AvatarFallback>{client.customer_name.charAt(0)}</AvatarFallback>
+                        <AvatarFallback>{client.customer_name ? client.customer_name.charAt(0) : 'C'}</AvatarFallback>
                       </Avatar>
                       <div className="font-medium">{client.customer_name}</div>
                     </div>
