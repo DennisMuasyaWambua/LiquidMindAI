@@ -13,12 +13,44 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
-async function getClients(): Promise<any[]> {
+type Client = {
+  id: string;
+  name: string;
+  clientSince: string;
+};
+
+async function getClients(): Promise<Client[]> {
   try {
-    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
-    return data.results || [];
+    const contracts = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
+    
+    if (!contracts.results || !Array.isArray(contracts.results)) {
+        console.error('Unexpected API response structure for contracts:', contracts);
+        return [];
+    }
+    
+    const clientMap = new Map<string, Client>();
+
+    for (const contract of contracts.results) {
+      if (!contract.customer_id || !contract.customer_name || !contract.start_date) {
+        continue; // Skip contracts with missing essential data
+      }
+
+      const existingClient = clientMap.get(contract.customer_id);
+      const contractStartDate = new Date(contract.start_date);
+
+      if (!existingClient || contractStartDate < new Date(existingClient.clientSince)) {
+        clientMap.set(contract.customer_id, {
+          id: contract.customer_id,
+          name: contract.customer_name,
+          clientSince: contract.start_date,
+        });
+      }
+    }
+    
+    return Array.from(clientMap.values());
+
   } catch (error) {
-    console.error('Error fetching clients:', error);
+    console.error('Error fetching and processing clients:', error);
     return [];
   }
 }
@@ -47,19 +79,19 @@ export default async function ClientsPage() {
           </TableHeader>
           <TableBody>
             {clients.length > 0 ? (
-              clients.map((client: any) => (
+              clients.map((client) => (
                 <TableRow key={client.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar>
-                        <AvatarImage src={`https://picsum.photos/seed/${client.id}/100/100`} alt={client.customer_name} data-ai-hint="company logo" />
-                        <AvatarFallback>{client.customer_name ? client.customer_name.charAt(0) : 'C'}</AvatarFallback>
+                        <AvatarImage src={`https://picsum.photos/seed/${client.id}/100/100`} alt={client.name} data-ai-hint="company logo" />
+                        <AvatarFallback>{client.name ? client.name.charAt(0) : 'C'}</AvatarFallback>
                       </Avatar>
-                      <div className="font-medium">{client.customer_name}</div>
+                      <div className="font-medium">{client.name}</div>
                     </div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {client.created_at ? new Date(client.created_at).toLocaleDateString() : 'N/A'}
+                    {client.clientSince ? new Date(client.clientSince).toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/dashboard/clients/${client.id}`} passHref>
