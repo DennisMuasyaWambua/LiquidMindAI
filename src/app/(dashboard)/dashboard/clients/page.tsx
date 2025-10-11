@@ -30,6 +30,11 @@ async function getClients(): Promise<Client[]> {
     }
     
     const clientPromises = customers.map(async (customer: any) => {
+        if (!customer || !customer.id) {
+            console.warn('Skipping customer with missing ID', customer);
+            return null;
+        }
+
         try {
             const comprehensiveData = await proxyDashboardRequest({ path: `/api/dashboard/customers/${customer.id}/comprehensive/` });
             
@@ -61,7 +66,7 @@ async function getClients(): Promise<Client[]> {
         }
     });
 
-    const clients = await Promise.all(clientPromises);
+    const clients = (await Promise.all(clientPromises)).filter((client): client is Client => client !== null);
     return clients;
 
   } catch (error) {
@@ -123,7 +128,7 @@ export default async function ClientsPage() {
             ) : (
               <TableRow>
                 <TableCell colSpan={3} className="text-center text-muted-foreground">
-                  No clients found.
+                  No clients found or there was an error fetching data.
                 </TableCell>
               </TableRow>
             )}
