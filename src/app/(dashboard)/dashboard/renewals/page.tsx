@@ -14,7 +14,7 @@ import Link from 'next/link';
 
 async function getContracts() {
     try {
-        const res = await fetch('https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/contracts/', { next: { revalidate: 60 } });
+        const res = await fetch('/api/dashboard/contracts/', { next: { revalidate: 60 } });
         if (!res.ok) {
             console.error("Failed to fetch contracts");
             return [];

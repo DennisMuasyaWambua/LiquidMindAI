@@ -20,7 +20,7 @@ import { ArrowRight } from 'lucide-react';
 async function getDashboardSummary() {
   try {
     const res = await fetch(
-      'https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/summary/',
+      '/api/dashboard/summary/',
       { next: { revalidate: 60 } } // Revalidate every 60 seconds
     );
     if (!res.ok) {
@@ -37,7 +37,7 @@ async function getDashboardSummary() {
 async function getRecentClients() {
   try {
     const res = await fetch(
-      'https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/?page_size=5',
+      '/api/dashboard/customers/?page_size=5',
       { next: { revalidate: 60 } }
     );
     if (!res.ok) return [];

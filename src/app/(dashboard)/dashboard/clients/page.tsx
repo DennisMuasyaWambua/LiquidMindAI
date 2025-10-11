@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 async function getClients() {
   try {
     const res = await fetch(
-      'https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/',
+      '/api/dashboard/customers/',
       { next: { revalidate: 60 } }
     );
     if (!res.ok) {

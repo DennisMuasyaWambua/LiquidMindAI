@@ -33,7 +33,7 @@ import { predictUpsellCrossSell } from '@/ai/flows/upsell-cross-sell-predictions
 async function getClientDetails(id: string) {
   try {
     const res = await fetch(
-      `https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/${id}/`
+      `/api/dashboard/customers/${id}/`
     );
     if (!res.ok) return null;
     return res.json();

@@ -36,7 +36,7 @@ export default function GrowthPage() {
     async function fetchClients() {
       setIsFetchingClients(true);
       try {
-        const res = await fetch('https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/');
+        const res = await fetch('/api/dashboard/customers/');
         const data = await res.json();
         setClients(data.results || []);
       } catch (error) {
@@ -55,7 +55,7 @@ export default function GrowthPage() {
 
     let clientDetail;
     try {
-       const res = await fetch(`https://whatsappinventoryragbot-production.up.railway.app/api/dashboard/customers/${selectedClientId}/`);
+       const res = await fetch(`/api/dashboard/customers/${selectedClientId}/`);
        clientDetail = await res.json();
     } catch(e) {
       console.error("Failed to fetch client detail for prediction", e);
