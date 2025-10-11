@@ -1,22 +1,31 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { financialData, sampleTransactionData } from '@/lib/data';
+import { financialData } from '@/lib/data';
 import { financialAnomalyDetection, type FinancialAnomalyDetectionOutput } from '@/ai/flows/financial-anomaly-detection';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+type ClientSummary = {
+  id: string;
+  customer_name: string;
+}
 
 function TransactionTable({ data }: { data: string }) {
+  if (!data || data.trim() === '') {
+    return <p className="text-sm text-muted-foreground text-center py-4">No transaction data available for this client.</p>;
+  }
   const rows = data.trim().split('\n');
   if (rows.length === 0) {
-    return <p>No transaction data available.</p>;
+    return <p className="text-sm text-muted-foreground">No transaction data to display.</p>;
   }
-  const headers = rows[0].split(',');
+  const headers = rows.length > 0 ? rows[0].split(',') : [];
   const body = rows.length > 1 ? rows.slice(1).map(row => row.split(',')) : [];
 
   return (
@@ -24,15 +33,21 @@ function TransactionTable({ data }: { data: string }) {
         <Table>
             <TableHeader>
                 <TableRow>
-                    {headers.map(header => <TableHead key={header}>{header}</TableHead>)}
+                    {headers.map(header => <TableHead key={header}>{header.trim()}</TableHead>)}
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {body.map((row, i) => (
+              {body.length > 0 ? (
+                body.map((row, i) => (
                     <TableRow key={i}>
-                        {row.map((cell, j) => <TableCell key={j}>{cell}</TableCell>)}
+                        {row.map((cell, j) => <TableCell key={j}>{cell.trim()}</TableCell>)}
                     </TableRow>
-                ))}
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={headers.length} className="text-center">No transactions found.</TableCell>
+                </TableRow>
+              )}
             </TableBody>
         </Table>
     </ScrollArea>
@@ -40,23 +55,73 @@ function TransactionTable({ data }: { data: string }) {
 }
 
 export default function FinancePage() {
-  const [dataToAnalyze, setDataToAnalyze] = useState(sampleTransactionData);
-  const [isLoading, setIsLoading] = useState(false);
+  const [clients, setClients] = useState<ClientSummary[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [transactionData, setTransactionData] = useState<string>('');
+  const [isFetchingClients, setIsFetchingClients] = useState(true);
+  const [isFetchingTransactions, setIsFetchingTransactions] = useState(false);
+  const [isLoadingAnalysis, setIsLoadingAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<FinancialAnomalyDetectionOutput | null>(null);
 
+  useEffect(() => {
+    async function fetchClients() {
+      setIsFetchingClients(true);
+      try {
+        const res = await fetch('/api/dashboard/customers/');
+        const data = await res.json();
+        setClients(data.results || []);
+      } catch (error) {
+        console.error("Failed to fetch clients for finance page", error);
+      } finally {
+        setIsFetchingClients(false);
+      }
+    }
+    fetchClients();
+  }, []);
+  
+  useEffect(() => {
+    async function fetchComprehensiveData() {
+      if (!selectedClientId) {
+        setTransactionData('');
+        return;
+      };
+
+      setIsFetchingTransactions(true);
+      setTransactionData('');
+      setAnalysisResult(null);
+
+      try {
+        const res = await fetch(`/api/dashboard/customers/${selectedClientId}/comprehensive/`);
+        if (!res.ok) {
+            throw new Error(`Failed to fetch comprehensive data. Status: ${res.status}`);
+        }
+        // Assuming the comprehensive data is a CSV string in a 'financial_data_csv' field
+        const data = await res.json();
+        setTransactionData(data.financial_data_csv || '');
+      } catch (error) {
+        console.error("Error fetching comprehensive data:", error);
+        setTransactionData('');
+      } finally {
+        setIsFetchingTransactions(false);
+      }
+    }
+    fetchComprehensiveData();
+  }, [selectedClientId]);
+
   const handleAnalyze = async () => {
-    setIsLoading(true);
+    if (!transactionData) return;
+    setIsLoadingAnalysis(true);
     setAnalysisResult(null);
     try {
       const result = await financialAnomalyDetection({
-        financialData: dataToAnalyze,
+        financialData: transactionData,
         dataDescription: "A CSV of financial transactions with columns: Date, Amount, Vendor, Category, Status.",
       });
       setAnalysisResult(result);
     } catch (error) {
       console.error("Error analyzing data:", error);
     } finally {
-      setIsLoading(false);
+      setIsLoadingAnalysis(false);
     }
   };
   
@@ -82,29 +147,27 @@ export default function FinancePage() {
           <CardDescription>Monthly Revenue, Expenses, and Profit</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-[350px] w-full">
-             <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-              <BarChart accessibilityLayer data={financialData.profit}>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  tickMargin={10}
-                  axisLine={false}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(value) => `$${value / 1000}k`}
-                />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent />}
-                />
-                <Bar dataKey="profit" fill="var(--color-profit)" radius={4} />
-              </BarChart>
-            </ChartContainer>
-          </div>
+          <ChartContainer config={chartConfig} className="min-h-[200px] w-full h-[350px]">
+            <BarChart accessibilityLayer data={financialData.profit}>
+              <CartesianGrid vertical={false} />
+              <XAxis
+                dataKey="month"
+                tickLine={false}
+                tickMargin={10}
+                axisLine={false}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(value) => `$${value / 1000}k`}
+              />
+              <ChartTooltip
+                cursor={false}
+                content={<ChartTooltipContent />}
+              />
+              <Bar dataKey="profit" fill="var(--color-profit)" radius={4} />
+            </BarChart>
+          </ChartContainer>
         </CardContent>
       </Card>
       
@@ -112,19 +175,43 @@ export default function FinancePage() {
         <CardHeader>
           <CardTitle>AI-Powered Anomaly Detection</CardTitle>
           <CardDescription>
-            The table below shows sample transaction data. Click the button to have the AI identify potential anomalies from this data.
+            Select a client to view their transaction history, then use the AI to find potential anomalies.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <TransactionTable data={dataToAnalyze} />
-          <Button onClick={handleAnalyze} disabled={isLoading}>
-            <Sparkles className="mr-2 h-4 w-4" />
-            {isLoading ? 'Analyzing...' : 'Find Anomalies'}
-          </Button>
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <Select onValueChange={setSelectedClientId} disabled={isFetchingClients}>
+              <SelectTrigger className="w-full sm:w-[280px]">
+                <SelectValue placeholder={isFetchingClients ? "Loading clients..." : "Select a client"} />
+              </SelectTrigger>
+              <SelectContent>
+                {clients.map((client) => (
+                  <SelectItem key={client.id} value={client.id}>
+                    {client.customer_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={handleAnalyze} disabled={isLoadingAnalysis || isFetchingTransactions || !transactionData}>
+              <Sparkles className="mr-2 h-4 w-4" />
+              {isLoadingAnalysis ? 'Analyzing...' : 'Find Anomalies'}
+            </Button>
+          </div>
+
+          {isFetchingTransactions ? (
+            <div className="space-y-2 pt-4">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ) : (
+            <TransactionTable data={transactionData} />
+          )}
+
         </CardContent>
       </Card>
 
-      {isLoading && (
+      {isLoadingAnalysis && (
         <Card>
           <CardHeader>
             <Skeleton className="h-6 w-1/2" />
