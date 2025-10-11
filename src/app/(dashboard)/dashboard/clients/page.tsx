@@ -21,38 +21,18 @@ type Client = {
 
 async function getClients(): Promise<Client[]> {
   try {
-    const contractsData = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
     
-    if (!contractsData.results || !Array.isArray(contractsData.results)) {
-      console.error('Unexpected API response structure for contracts:', contractsData);
+    if (!data.results || !Array.isArray(data.results)) {
+      console.error('Unexpected API response structure for customers:', data);
       return [];
     }
     
-    const clientMap = new Map<string, { id: string; name: string; clientSince: Date }>();
-
-    for (const contract of contractsData.results) {
-      if (!contract.customer_id || !contract.customer_name || !contract.start_date) {
-        continue;
-      }
-
-      const contractStartDate = new Date(contract.start_date);
-      const existingClient = clientMap.get(contract.customer_id);
-
-      if (!existingClient || contractStartDate < existingClient.clientSince) {
-        clientMap.set(contract.customer_id, {
-          id: contract.customer_id,
-          name: contract.customer_name,
-          clientSince: contractStartDate,
-        });
-      }
-    }
-    
-    const clients = Array.from(clientMap.values()).map(client => ({
-      ...client,
-      clientSince: client.clientSince.toISOString(),
+    return data.results.map((customer: any) => ({
+      id: customer.id,
+      name: customer.customer_name,
+      clientSince: customer.created_at,
     }));
-
-    return clients;
 
   } catch (error) {
     console.error('Error fetching and processing clients:', error);
