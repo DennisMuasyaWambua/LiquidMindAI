@@ -14,35 +14,10 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 
 async function getClients() {
   try {
-    const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
-    const contracts = data.results || [];
-
-    const clientMap = new Map();
-
-    for (const contract of contracts) {
-      if (!contract.customer_id || !contract.customer_name) continue;
-
-      const existingClient = clientMap.get(contract.customer_id);
-      const currentStartDate = contract.start_date ? new Date(contract.start_date) : null;
-
-      if (!existingClient) {
-        clientMap.set(contract.customer_id, {
-          id: contract.customer_id,
-          customer_name: contract.customer_name,
-          contract_start_date: currentStartDate ? currentStartDate.toISOString() : null,
-        });
-      } else {
-        const existingDate = existingClient.contract_start_date ? new Date(existingClient.contract_start_date) : null;
-        if (currentStartDate && (!existingDate || currentStartDate < existingDate)) {
-            existingClient.contract_start_date = currentStartDate.toISOString();
-        }
-      }
-    }
-
-    return Array.from(clientMap.values());
-
+    const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
+    return data.results || [];
   } catch (error) {
-    console.error('Error fetching and processing clients from contracts:', error);
+    console.error('Error fetching clients:', error);
     return [];
   }
 }
@@ -83,7 +58,7 @@ export default async function ClientsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    {client.contract_start_date ? new Date(client.contract_start_date).toLocaleDateString() : 'N/A'}
+                    {client.created_at ? new Date(client.created_at).toLocaleDateString() : 'N/A'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/dashboard/clients/${client.id}`} passHref>
