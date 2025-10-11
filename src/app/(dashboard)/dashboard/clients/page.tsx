@@ -18,17 +18,20 @@ async function getClients() {
     const data = await proxyDashboardRequest({ path: '/api/dashboard/contracts/' });
     const contracts = data.results || [];
 
-    // Use a Map to store unique clients by their ID, keeping only the earliest start date.
+    // Use a Map to store unique clients by their ID, ensuring we only keep the one with the earliest start date.
     const clientMap = new Map<string, { id: string; customer_name: string; startDate: Date }>();
 
     contracts.forEach((contract: any) => {
-      if (!contract.customer_id || !contract.customer_name) {
-        return; // Skip contracts without essential info
+      // Skip any contract that doesn't have the required information.
+      if (!contract.customer_id || !contract.customer_name || !contract.start_date) {
+        return;
       }
       
       const contractStartDate = new Date(contract.start_date);
       const existingClient = clientMap.get(contract.customer_id);
 
+      // If we haven't seen this client before, or if this new contract has an earlier start date,
+      // add or update the client in our map.
       if (!existingClient || contractStartDate < existingClient.startDate) {
         clientMap.set(contract.customer_id, {
           id: contract.customer_id,
@@ -38,7 +41,7 @@ async function getClients() {
       }
     });
 
-    // Convert the map values back to an array
+    // Convert the map's values back into an array to be rendered.
     return Array.from(clientMap.values());
 
   } catch (error) {
