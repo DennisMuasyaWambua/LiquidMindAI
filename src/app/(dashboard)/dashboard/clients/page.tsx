@@ -15,6 +15,7 @@ import { proxyDashboardRequest } from '@/ai/flows/dashboard-proxy';
 async function getClients() {
   try {
     const data = await proxyDashboardRequest({ path: '/api/dashboard/customers/' });
+    // The API response has a 'results' property containing the array of clients
     return data.results || [];
   } catch (error) {
     console.error('Error fetching clients:', error);
@@ -45,31 +46,38 @@ export default async function ClientsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {clients.map((client: any) => {
-              return (
-              <TableRow key={client.id}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Avatar>
-                      <AvatarImage src={`https://picsum.photos/seed/${client.id}/100/100`} alt={client.customer_name} data-ai-hint="company logo" />
-                      <AvatarFallback>{client.customer_name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="font-medium">{client.customer_name}</div>
-                  </div>
-                </TableCell>
-                <TableCell className="hidden sm:table-cell">
-                  {new Date(client.created_at).toLocaleDateString()}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Link href={`/dashboard/clients/${client.id}`} passHref>
-                    <Button variant="ghost" size="icon">
-                      <ArrowRight className="h-4 w-4" />
-                      <span className="sr-only">View Client</span>
-                    </Button>
-                  </Link>
+            {clients.length > 0 ? (
+              clients.map((client: any) => (
+                <TableRow key={client.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Avatar>
+                        <AvatarImage src={`https://picsum.photos/seed/${client.id}/100/100`} alt={client.customer_name} data-ai-hint="company logo" />
+                        <AvatarFallback>{client.customer_name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div className="font-medium">{client.customer_name}</div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    {new Date(client.created_at).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Link href={`/dashboard/clients/${client.id}`} passHref>
+                      <Button variant="ghost" size="icon">
+                        <ArrowRight className="h-4 w-4" />
+                        <span className="sr-only">View Client</span>
+                      </Button>
+                    </Link>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={3} className="text-center text-muted-foreground">
+                  No clients found.
                 </TableCell>
               </TableRow>
-            )})}
+            )}
           </TableBody>
         </Table>
       </div>
