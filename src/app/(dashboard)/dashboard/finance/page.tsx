@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
@@ -14,8 +13,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 
 function TransactionTable({ data }: { data: string }) {
   const rows = data.trim().split('\n');
+  if (rows.length === 0) {
+    return <p>No transaction data available.</p>;
+  }
   const headers = rows[0].split(',');
-  const body = rows.slice(1).map(row => row.split(','));
+  const body = rows.length > 1 ? rows.slice(1).map(row => row.split(',')) : [];
 
   return (
     <ScrollArea className="h-[200px] rounded-md border">
